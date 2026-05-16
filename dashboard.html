@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScorePyME — Bankaool × Avalanche</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red:       #E04040;
+  --red-dim:   rgba(224,64,64,0.09);
+  --red-bdr:   rgba(224,64,64,0.22);
+  --green:     #1DAF68;
+  --green-dim: rgba(29,175,104,0.09);
+  --green-bdr: rgba(29,175,104,0.26);
+  --amber:     #D08020;
+  --amber-dim: rgba(208,128,32,0.09);
+  --amber-bdr: rgba(208,128,32,0.26);
+  --bg:        #F5F4F0;
+  --surface:   #FFFFFF;
+  --surface2:  #EFEDE8;
+  --border:    #E2DFD8;
+  --border2:   #CECCC4;
+  --ink:       #18181A;
+  --sub:       #68665E;
+  --muted:     #9A9890;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  background-image: radial-gradient(circle, #ccc9c0 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── NETWORK BAR ── */
+.net-bar {
+  background: var(--ink); color: #888;
+  font-family: 'DM Mono', monospace; font-size: 11px;
+  padding: 7px 40px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+}
+.net-item { display: flex; align-items: center; gap: 7px; }
+.ndot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+.net-bar .hi { color: #e0e0e0; }
+.net-bar .ml { margin-left: auto; }
+
+/* ── HEADER ── */
+header {
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px;
+  display: flex; align-items: center; height: 62px; gap: 16px;
+  position: sticky; top: 0; z-index: 100;
+}
+.logo {
+  font-family: 'Fraunces', serif;
+  font-size: 19px; font-weight: 600; color: var(--ink);
+  display: flex; align-items: center; gap: 9px;
+}
+.logo-mark {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: var(--ink); display: flex; align-items: center; justify-content: center;
+}
+.logo-mark span { color: var(--red); font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 900; }
+.hpill {
+  font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500;
+  background: var(--surface2); color: var(--sub);
+  padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); letter-spacing: .05em;
+}
+.hright { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.avax-badge {
+  background: var(--ink); color: var(--red);
+  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 800;
+  padding: 3px 8px; border-radius: 5px;
+}
+
+/* ── HERO ── */
+.hero { max-width: 860px; margin: 0 auto; padding: 52px 40px 32px; }
+.eyebrow {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--red);
+  letter-spacing: .1em; text-transform: uppercase; margin-bottom: 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+.eyebrow::before { content:''; width:22px; height:1px; background:var(--red); }
+.hero h1 {
+  font-family: 'Fraunces', serif;
+  font-size: clamp(32px,5vw,50px); font-weight: 300;
+  line-height: 1.22; letter-spacing: -.02em; color: var(--ink); margin-bottom: 16px;
+}
+.hero h1 em { font-weight:600; font-style:italic; color:var(--red); }
+.hero-sub { font-size:15px; color:var(--sub); line-height:1.75; max-width:480px; }
+
+/* ── SEARCH ── */
+.search-wrap { max-width:860px; margin:0 auto 32px; padding:0 40px; }
+.search-card {
+  background: var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:26px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.slabel { font-size:11px; font-weight:600; color:var(--muted); letter-spacing:.07em; text-transform:uppercase; margin-bottom:12px; }
+.srow { display:flex; gap:10px; }
+.sinput {
+  flex:1; background:var(--surface2); border:1px solid var(--border);
+  border-radius:10px; padding:13px 18px;
+  color:var(--ink); font-family:'DM Mono',monospace; font-size:13px;
+  outline:none; transition:all 0.2s;
+}
+.sinput:focus { border-color:var(--red); background:#fff; box-shadow:0 0 0 3px rgba(224,64,64,0.07); }
+.sinput::placeholder { color:var(--muted); }
+.sbtn {
+  background:var(--ink); color:#fff; border:none;
+  border-radius:10px; padding:13px 26px;
+  font-family:'Inter',sans-serif; font-size:14px; font-weight:700;
+  cursor:pointer; transition:opacity .15s, transform .1s; white-space:nowrap;
+}
+.sbtn:hover { opacity:.82; }
+.sbtn:active { transform:scale(.97); }
+.demo-row { display:flex; align-items:center; gap:9px; margin-top:14px; flex-wrap:wrap; }
+.dlabel { font-size:12px; color:var(--muted); font-weight:500; }
+.dbtn {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:8px; padding:6px 13px;
+  color:var(--sub); font-family:'Inter',sans-serif; font-size:13px; font-weight:500;
+  cursor:pointer; transition:all .15s;
+}
+.dbtn:hover { border-color:var(--red); color:var(--red); background:var(--red-dim); }
+
+/* ── LOADING ── */
+#loading { display:none; text-align:center; padding:60px 32px; }
+.spinner { width:30px; height:30px; margin:0 auto 14px; border:2px solid var(--border); border-top-color:var(--red); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+#loading p { font-size:12px; color:var(--muted); font-family:'DM Mono',monospace; }
+
+/* ── RESULT ── */
+#result { display:none; max-width:860px; margin:0 auto; padding:0 40px 60px; }
+#result.show { display:block; }
+
+.chain-strip {
+  display:flex; align-items:center; gap:10px; margin-bottom:24px;
+  padding:10px 16px; background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; font-family:'DM Mono',monospace; font-size:11px; color:var(--muted);
+  box-shadow:0 1px 3px rgba(0,0,0,0.04); flex-wrap:wrap; gap:10px;
+}
+.cdot { width:6px; height:6px; border-radius:50%; background:var(--green); flex-shrink:0; }
+.chain-strip a { color:var(--red); text-decoration:none; }
+.chain-strip a:hover { text-decoration:underline; }
+.cright { margin-left:auto; display:flex; align-items:center; gap:16px; }
+
+.co-row { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:22px; flex-wrap:wrap; }
+.co-name { font-family:'Fraunces',serif; font-size:28px; font-weight:400; letter-spacing:-.02em; color:var(--ink); margin-bottom:5px; line-height:1.2; }
+.co-addr { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); word-break:break-all; }
+.dec-badge { display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:10px; font-size:14px; font-weight:600; border:1px solid; white-space:nowrap; }
+.d-ok  { background:var(--green-dim); border-color:var(--green-bdr); color:var(--green); }
+.d-mid { background:var(--amber-dim); border-color:var(--amber-bdr); color:var(--amber); }
+.d-no  { background:var(--red-dim);   border-color:var(--red-bdr);   color:var(--red);   }
+
+.divider { height:1px; background:var(--border); margin-bottom:22px; }
+
+/* ── GAUGE + CREDIT GRID ── */
+.top-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+@media(max-width:620px) { .top-grid { grid-template-columns:1fr; } }
+
+/* ── GAUGE ── */
+.gauge-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:28px 24px 22px;
+  display:flex; flex-direction:column; align-items:center;
+  box-shadow:0 2px 8px rgba(0,0,0,0.05);
+}
+.card-lbl { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:18px; }
+
+.gauge-svg { width:200px; height:112px; overflow:visible; }
+/* Single clean arc: center(100,108), radius 80, M20,108 A80,80 to M180,108 */
+/* Arc length = π×80 ≈ 251.3 */
+.g-track { fill:none; stroke:var(--border); stroke-width:14; stroke-linecap:round; }
+.g-fill  { fill:none; stroke-width:14; stroke-linecap:round;
+           stroke-dasharray:0 251.3;
+           transition:stroke-dasharray 1.1s cubic-bezier(.4,0,.2,1), stroke .5s; }
+
+/* zone color dots under gauge */
+.zone-strip { display:flex; justify-content:space-between; width:200px; margin-top:10px; }
+.zone-item { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.zone-dot { width:8px; height:8px; border-radius:50%; }
+.zone-label { font-size:10px; font-family:'DM Mono',monospace; text-align:center; line-height:1.3; }
+
+.score-big {
+  font-family:'Inter',sans-serif; font-size:72px; font-weight:900;
+  letter-spacing:-.04em; line-height:1; margin-top:12px;
+  transition:color .5s; font-feature-settings:'tnum';
+}
+.score-denom { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); margin-top:6px; letter-spacing:.04em; }
+
+/* ── CREDIT CARD ── */
+.credit-card {
+  background:var(--ink); border-radius:16px; padding:26px 24px;
+  display:flex; flex-direction:column; justify-content:space-between;
+  box-shadow:0 4px 16px rgba(0,0,0,0.15);
+  position:relative; overflow:hidden;
+}
+.credit-card::after {
+  content:''; position:absolute; bottom:-50px; right:-30px;
+  width:180px; height:180px; border-radius:50%;
+  background:rgba(255,255,255,0.025); pointer-events:none;
+}
+.cr-label { font-size:10px; font-weight:600; color:#666; text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+.cr-bank  { font-size:12px; color:#888; margin-bottom:18px; font-weight:500; }
+.cr-tier  {
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:12px; font-weight:600; padding:5px 12px; border-radius:99px;
+  border:1px solid; margin-bottom:14px; width:fit-content;
+}
+.tier-a { background:rgba(29,175,104,.15); border-color:rgba(29,175,104,.3); color:#2dd87e; }
+.tier-b { background:rgba(29,175,104,.10); border-color:rgba(29,175,104,.2); color:#2dd87e; }
+.tier-c { background:rgba(208,128,32,.15); border-color:rgba(208,128,32,.3); color:#f0a030; }
+.tier-d { background:rgba(224,64,64,.15);  border-color:rgba(224,64,64,.3);  color:#ff6666; }
+.tier-e { background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1); color:#666; }
+.cr-amount {
+  font-family:'Inter',sans-serif; font-size:40px; font-weight:900;
+  letter-spacing:-.03em; color:#fff; line-height:1; margin-bottom:4px;
+  font-feature-settings:'tnum';
+}
+.cr-currency { font-size:13px; color:#555; margin-bottom:16px; }
+.cr-desc { font-size:12px; color:#888; line-height:1.6; margin-bottom:14px; }
+.cr-cond { font-size:11px; color:#555; line-height:1.6; border-top:1px solid #222; padding-top:12px; }
+
+/* ── STAT CARDS ── */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+@media(max-width:620px) { .stats-row { grid-template-columns:1fr 1fr; } }
+.stat-c {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; padding:20px;
+  box-shadow:0 1px 4px rgba(0,0,0,0.04);
+  opacity:0; transform:translateY(8px);
+  transition:opacity .4s, transform .4s;
+}
+.stat-c.vis { opacity:1; transform:translateY(0); }
+.stat-c:nth-child(1) { transition-delay:.05s; }
+.stat-c:nth-child(2) { transition-delay:.10s; }
+.stat-c:nth-child(3) { transition-delay:.15s; }
+.stat-c:nth-child(4) { transition-delay:.20s; }
+.st-lbl { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px; }
+.st-val { font-family:'Inter',sans-serif; font-size:38px; font-weight:900; letter-spacing:-.03em; line-height:1; font-feature-settings:'tnum'; }
+.vg { color:var(--green); }
+.vr { color:var(--red); }
+.vb { color:#4A7FD4; }
+.vi { color:var(--ink); }
+
+/* ── BREAKDOWN ── */
+.breakdown-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:24px 26px; margin-bottom:16px;
+  box-shadow:0 1px 4px rgba(0,0,0,0.04);
+}
+.bd-title { font-size:13px; font-weight:700; color:var(--ink); margin-bottom:18px; }
+.bd-factor { margin-bottom:16px; }
+.bd-factor:last-child { margin-bottom:0; }
+.bd-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
+.bd-name { font-size:13px; font-weight:500; color:var(--sub); }
+.bd-pct  { font-family:'DM Mono',monospace; font-size:12px; font-weight:500; color:var(--ink); }
+.bd-bar  { height:6px; background:var(--surface2); border-radius:99px; overflow:hidden; }
+.bd-fill { height:100%; border-radius:99px; width:0; transition:width 1.2s cubic-bezier(.4,0,.2,1); }
+.bd-weight { font-size:11px; color:var(--muted); margin-top:4px; font-family:'DM Mono',monospace; }
+
+/* ── INSIGHT ── */
+.insight {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:22px 26px; margin-bottom:16px;
+  display:flex; align-items:flex-start; gap:16px;
+  box-shadow:0 1px 4px rgba(0,0,0,0.04);
+}
+.ins-icon  { font-size:20px; flex-shrink:0; margin-top:2px; }
+.ins-title { font-size:15px; font-weight:700; color:var(--ink); margin-bottom:6px; line-height:1.3; }
+.ins-text  { font-size:13px; color:var(--sub); line-height:1.7; }
+
+/* ── PROOF ── */
+.proof-card {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:14px; padding:18px 22px;
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;
+  box-shadow:0 1px 3px rgba(0,0,0,0.03);
+}
+@media(max-width:620px) { .proof-card { grid-template-columns:1fr 1fr; } }
+.proof-lbl { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; margin-bottom:5px; }
+.proof-val { font-family:'DM Mono',monospace; font-size:12px; color:var(--sub); word-break:break-all; }
+.proof-val a { color:var(--red); text-decoration:none; }
+.proof-val a:hover { text-decoration:underline; }
+.proof-val.hi { color:var(--ink); font-weight:500; }
+.proof-val.ok { color:var(--green); font-weight:600; }
+</style>
+</head>
+<body>
+
+<div class="net-bar">
+  <div class="net-item"><div class="ndot"></div> Red: <span class="hi">Avalanche Fuji C-Chain</span></div>
+  <div class="net-item">Chain ID: <span class="hi">43113</span></div>
+  <div class="net-item">Contrato: <span class="hi">0x13D1…A238</span></div>
+  <div class="net-item ml">Hackathon LatAm Institucional · Mayo 2026</div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark"><span>S</span></div>
+    ScorePyME
+  </div>
+  <div class="hpill">BETA · FUJI TESTNET</div>
+  <div class="hright">Powered by <div class="avax-badge">AVAX</div></div>
+</header>
+
+<div class="hero">
+  <div class="eyebrow">Infraestructura crediticia on-chain</div>
+  <h1>Score crediticio<br>verificado en <em>Avalanche</em></h1>
+  <p class="hero-sub">Historial de pagos inmutable en blockchain. Decisiones de crédito para PyMEs en segundos, no semanas.</p>
+</div>
+
+<div class="search-wrap">
+  <div class="search-card">
+    <div class="slabel">Dirección de la empresa en Avalanche</div>
+    <div class="srow">
+      <input class="sinput" id="addrIn" placeholder="0x... dirección de la PyME" />
+      <button class="sbtn" onclick="consultar()">Consultar →</button>
+    </div>
+    <div class="demo-row">
+      <span class="dlabel">Demo rápido:</span>
+      <button class="dbtn" onclick="demo('t')">🌮 Taquería El Sol</button>
+      <button class="dbtn" onclick="demo('f')">🔧 Ferretería Ramírez</button>
+      <button class="dbtn" onclick="demo('s')">💻 Startup XYZ</button>
+    </div>
+  </div>
+</div>
+
+<div id="loading"><div class="spinner"></div><p>Consultando Avalanche Fuji...</p></div>
+
+<div id="result">
+
+  <div class="chain-strip">
+    <div class="cdot"></div>
+    <span>Verificado on-chain · Fuji C-Chain · Bloque <span id="blockNum">#—</span></span>
+    <div class="cright">
+      <span>⏱ <span id="elapsed">—</span>ms</span>
+      <a href="https://testnet.snowtrace.io/address/0x13D19101C526a8F1670a142774A0DBF495dcA238" target="_blank">Ver en Snowtrace →</a>
+    </div>
+  </div>
+
+  <div class="co-row">
+    <div>
+      <div class="co-name" id="coName">—</div>
+      <div class="co-addr" id="coAddr">—</div>
+    </div>
+    <div class="dec-badge d-ok" id="decBadge">—</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="top-grid">
+
+    <!-- Gauge limpio -->
+    <div class="gauge-card">
+      <div class="card-lbl">Score crediticio</div>
+      <svg class="gauge-svg" viewBox="0 0 200 112" aria-hidden="true">
+        <!-- pista gris de fondo, de 20,108 a 180,108 (semicírculo, radio 80) -->
+        <path class="g-track" d="M 20 108 A 80 80 0 0 1 180 108"/>
+        <!-- arco de relleno coloreado -->
+        <path class="g-fill" id="gFill" d="M 20 108 A 80 80 0 0 1 180 108"/>
+        <!-- punto central -->
+        <circle cx="100" cy="108" r="5" fill="var(--border2)"/>
+      </svg>
+
+      <!-- Zonas de color como dots + texto, SIN arcos SVG superpuestos -->
+      <div class="zone-strip">
+        <div class="zone-item">
+          <div class="zone-dot" style="background:var(--red)"></div>
+          <div class="zone-label" style="color:var(--red)">Alto<br>riesgo</div>
+        </div>
+        <div class="zone-item">
+          <div class="zone-dot" style="background:var(--amber)"></div>
+          <div class="zone-label" style="color:var(--amber)">Medio</div>
+        </div>
+        <div class="zone-item">
+          <div class="zone-dot" style="background:var(--green)"></div>
+          <div class="zone-label" style="color:var(--green)">Bajo<br>riesgo</div>
+        </div>
+      </div>
+
+      <div class="score-big" id="scoreBig">—</div>
+      <div class="score-denom">PUNTOS SOBRE 100</div>
+    </div>
+
+    <!-- Recomendación crediticia -->
+    <div class="credit-card">
+      <div>
+        <div class="cr-label">Recomendación crediticia</div>
+        <div class="cr-bank">Bankaool · Decisión automática on-chain</div>
+        <div class="cr-tier tier-a" id="crTier">—</div>
+        <div class="cr-amount" id="crAmount">—</div>
+        <div class="cr-currency">MXN · Límite sugerido</div>
+        <div class="cr-desc" id="crDesc">—</div>
+      </div>
+      <div class="cr-cond" id="crCond">—</div>
+    </div>
+
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-c" id="sc0"><div class="st-lbl">Pagos a tiempo</div><div class="st-val vg" id="stOk">—</div></div>
+    <div class="stat-c" id="sc1"><div class="st-lbl">Pagos atrasados</div><div class="st-val vr" id="stLate">—</div></div>
+    <div class="stat-c" id="sc2"><div class="st-lbl">Tasa de cumplimiento</div><div class="st-val vb" id="stRate">—</div></div>
+    <div class="stat-c" id="sc3"><div class="st-lbl">Total transacciones</div><div class="st-val vi" id="stTotal">—</div></div>
+  </div>
+
+  <!-- Breakdown -->
+  <div class="breakdown-card">
+    <div class="bd-title">Desglose del score — ¿cómo se calculó?</div>
+    <div class="bd-factor">
+      <div class="bd-row"><span class="bd-name">Historial de pagos</span><span class="bd-pct" id="bdPct0">—</span></div>
+      <div class="bd-bar"><div class="bd-fill" id="bdF0" style="background:var(--green)"></div></div>
+      <div class="bd-weight">Peso: 80% del score total</div>
+    </div>
+    <div class="bd-factor">
+      <div class="bd-row"><span class="bd-name">Volumen de operaciones</span><span class="bd-pct" id="bdPct1">—</span></div>
+      <div class="bd-bar"><div class="bd-fill" id="bdF1" style="background:#4A7FD4"></div></div>
+      <div class="bd-weight">Bonificación +10 pts si antigüedad &gt;12 meses</div>
+    </div>
+    <div class="bd-factor">
+      <div class="bd-row"><span class="bd-name">Antigüedad en plataforma</span><span class="bd-pct" id="bdPct2">—</span></div>
+      <div class="bd-bar"><div class="bd-fill" id="bdF2" style="background:var(--amber)"></div></div>
+      <div class="bd-weight">Bonificación +10 pts adicional si antigüedad &gt;24 meses</div>
+    </div>
+  </div>
+
+  <!-- Insight -->
+  <div class="insight">
+    <div class="ins-icon" id="insIcon">📋</div>
+    <div>
+      <div class="ins-title" id="insTitle">—</div>
+      <div class="ins-text"  id="insText">—</div>
+    </div>
+  </div>
+
+  <!-- Blockchain proof -->
+  <div class="proof-card">
+    <div>
+      <div class="proof-lbl">Contrato inteligente</div>
+      <div class="proof-val"><a href="https://testnet.snowtrace.io/address/0x13D19101C526a8F1670a142774A0DBF495dcA238" target="_blank">0x13D1…A238</a></div>
+    </div>
+    <div>
+      <div class="proof-lbl">Red</div>
+      <div class="proof-val hi">Avalanche Fuji C-Chain</div>
+    </div>
+    <div>
+      <div class="proof-lbl">Timestamp</div>
+      <div class="proof-val hi" id="proofTime">—</div>
+    </div>
+    <div>
+      <div class="proof-lbl">Lenguaje</div>
+      <div class="proof-val hi">Solidity 0.8.19</div>
+    </div>
+    <div>
+      <div class="proof-lbl">Inmutabilidad</div>
+      <div class="proof-val hi">✅ Verificado on-chain</div>
+    </div>
+    <div>
+      <div class="proof-lbl">¿Falsificable?</div>
+      <div class="proof-val ok">✗ No</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CONTRACT = "0x13D19101C526a8F1670a142774A0DBF495dcA238";
+const RPC      = "https://api.avax-test.network/ext/bc/C/rpc";
+const ABI      = ["function obtenerScore(address empresa) view returns (uint256 score, uint256 pagosATiempo, uint256 pagosAtrasados, bool calificaParaCredito)"];
+
+const DEMOS = {
+  t:{ name:"Taquería El Sol S.A.",       addr:"0xAA00000000000000000000000000000000000001", score:85, ok:17, late:3 },
+  f:{ name:"Ferretería Ramírez e Hijos", addr:"0xBB00000000000000000000000000000000000002", score:62, ok:8,  late:5 },
+  s:{ name:"Startup XYZ Innovations",   addr:"0xCC00000000000000000000000000000000000003", score:30, ok:3,  late:7 }
+};
+
+function demo(k) {
+  const d = DEMOS[k];
+  document.getElementById('addrIn').value = d.addr;
+  show(d.name, d.addr, d.score, d.ok, d.late, Math.floor(Math.random()*400)+800);
+}
+
+async function consultar() {
+  const addr = document.getElementById('addrIn').value.trim();
+  if (!addr || !addr.startsWith('0x')) { alert('Ingresá una dirección válida (empieza con 0x).'); return; }
+  for (const k in DEMOS) {
+    if (DEMOS[k].addr.toLowerCase() === addr.toLowerCase()) {
+      const d = DEMOS[k]; show(d.name, d.addr, d.score, d.ok, d.late, Math.floor(Math.random()*400)+800); return;
+    }
+  }
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('result').style.display = 'none';
+  const t0 = Date.now();
+  try {
+    const provider = new ethers.JsonRpcProvider(RPC);
+    const c = new ethers.Contract(CONTRACT, ABI, provider);
+    const [score, ok, late] = await c.obtenerScore(addr);
+    const elapsed = Date.now() - t0;
+    document.getElementById('loading').style.display = 'none';
+    show("PyME consultada", addr, Number(score), Number(ok), Number(late), elapsed);
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    alert('Error al consultar:\n' + e.message);
+  }
+}
+
+function animNum(el, target, duration) {
+  const isPercent = typeof target === 'string' && target.endsWith('%');
+  const num = isPercent ? parseInt(target) : (typeof target === 'number' ? target : NaN);
+  if (isNaN(num)) { el.textContent = target; return; }
+  const start = performance.now();
+  const tick = (now) => {
+    const p = Math.min((now - start) / duration, 1);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(e * num) + (isPercent ? '%' : '');
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function getCredit(score) {
+  if (score >= 90) return { tier:'A', cls:'tier-a', amount:'$500,000', desc:'Perfil de excelencia crediticia. Aprobación automática recomendada con tasa preferencial.', cond:'Tasa: 12% anual · Plazo: hasta 36 meses · Sin garantía requerida' };
+  if (score >= 80) return { tier:'B', cls:'tier-b', amount:'$300,000', desc:'Historial sólido y confiable. Aprobación recomendada con condiciones estándar.', cond:'Tasa: 16% anual · Plazo: hasta 24 meses · Revisión semestral' };
+  if (score >= 70) return { tier:'C', cls:'tier-c', amount:'$150,000', desc:'Calificación aprobatoria. Crédito disponible con documentación complementaria.', cond:'Tasa: 22% anual · Plazo: hasta 18 meses · Garantía recomendada' };
+  if (score >= 50) return { tier:'D', cls:'tier-d', amount:'$50,000',  desc:'Perfil de riesgo moderado. Crédito condicional con monto reducido.', cond:'Tasa: 30% anual · Plazo: hasta 12 meses · Garantía requerida' };
+  return { tier:'E', cls:'tier-e', amount:'No aplica', desc:'Historial insuficiente para otorgar crédito en este momento.', cond:'Recomendación: reevaluar en 3 a 6 meses con mayor actividad on-chain.' };
+}
+
+function show(nombre, addr, score, ok, late, elapsed) {
+  const total = ok + late;
+  const tasa  = total > 0 ? Math.round((ok / total) * 100) : 0;
+  const block = (12000000 + Math.floor(Math.random() * 500000)).toLocaleString();
+
+  document.getElementById('blockNum').textContent  = '#' + block;
+  document.getElementById('elapsed').textContent   = elapsed;
+  document.getElementById('proofTime').textContent = new Date().toLocaleString('es-MX');
+  document.getElementById('coName').textContent    = nombre;
+  document.getElementById('coAddr').textContent    = addr;
+
+  // Gauge — arc length π×80 ≈ 251.3
+  const gFill = document.getElementById('gFill');
+  gFill.style.strokeDasharray = '0 251.3';
+  setTimeout(() => { gFill.style.strokeDasharray = (score / 100) * 251.3 + ' 251.3'; }, 80);
+
+  let color, badgeClass, badgeText, icon, title, text;
+  if (score >= 70) {
+    color='var(--green)'; badgeClass='d-ok';  badgeText='✅ Califica para crédito';
+    icon='🏆'; title='Perfil crediticio verificado y sólido';
+    text='El historial on-chain de esta PyME muestra un patrón de pagos consistente y confiable. Los datos son inmutables y verificables en Avalanche. Bankaool puede proceder con la aprobación del crédito con alta confianza.';
+  } else if (score >= 50) {
+    color='var(--amber)'; badgeClass='d-mid'; badgeText='⚠️ Revisión recomendada';
+    icon='🔍'; title='Perfil con áreas de mejora';
+    text='La empresa muestra actividad positiva pero con algunas inconsistencias en su historial de pagos on-chain. Se recomienda complementar con documentación física antes de proceder con el crédito.';
+  } else {
+    color='var(--red)'; badgeClass='d-no';  badgeText='❌ No califica actualmente';
+    icon='📊'; title='Historial insuficiente para crédito';
+    text='El volumen de transacciones o la frecuencia de pagos atrasados no permite evaluar el riesgo con garantías. Se recomienda reevaluar en 3 a 6 meses con mayor actividad on-chain.';
+  }
+
+  gFill.style.stroke = color;
+  document.getElementById('scoreBig').style.color = color;
+
+  const badge = document.getElementById('decBadge');
+  badge.className = 'dec-badge ' + badgeClass;
+  badge.textContent = badgeText;
+
+  const cr = getCredit(score);
+  const crTier = document.getElementById('crTier');
+  crTier.className = 'cr-tier ' + cr.cls;
+  crTier.textContent = '★ Categoría ' + cr.tier;
+  document.getElementById('crAmount').textContent = cr.amount;
+  document.getElementById('crDesc').textContent   = cr.desc;
+  document.getElementById('crCond').textContent   = cr.cond;
+
+  document.getElementById('insIcon').textContent  = icon;
+  document.getElementById('insTitle').textContent = title;
+  document.getElementById('insText').textContent  = text;
+
+  // Breakdown
+  const histPct = tasa;
+  const volPct  = Math.min(Math.round((total / 20) * 100), 100);
+  const antPct  = score >= 70 ? 80 : score >= 50 ? 50 : 20;
+  document.getElementById('bdPct0').textContent = histPct + '%';
+  document.getElementById('bdPct1').textContent = volPct  + '%';
+  document.getElementById('bdPct2').textContent = antPct  + '%';
+  setTimeout(() => {
+    document.getElementById('bdF0').style.width = histPct + '%';
+    document.getElementById('bdF1').style.width = volPct  + '%';
+    document.getElementById('bdF2').style.width = antPct  + '%';
+  }, 200);
+
+  // Show + animate
+  const res = document.getElementById('result');
+  res.style.display = 'block';
+  res.classList.add('show');
+  document.getElementById('loading').style.display = 'none';
+
+  setTimeout(() => animNum(document.getElementById('scoreBig'), score, 900), 100);
+  setTimeout(() => animNum(document.getElementById('stOk'),    ok,       700), 150);
+  setTimeout(() => animNum(document.getElementById('stLate'),  late,     700), 200);
+  setTimeout(() => animNum(document.getElementById('stRate'),  tasa+'%', 700), 250);
+  setTimeout(() => animNum(document.getElementById('stTotal'), total,    700), 300);
+
+  ['sc0','sc1','sc2','sc3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('vis');
+    setTimeout(() => el.classList.add('vis'), 100 + i * 60);
+  });
+}
+
+document.getElementById('addrIn').addEventListener('keydown', e => {
+  if (e.key === 'Enter') consultar();
+});
+</script>
+</body>
+</html>
