@@ -33,9 +33,9 @@ npx hardhat run scripts/deploy.js --network fuji
 ## Demo - Escenarios
 | Empresa | Score | Riesgo |
 |---------|-------|--------|
-| Panaderia Lopez | 87/100 | BAJO |
-| Ferreteria Cruz | 52/100 | MEDIO |
-| MicroTaller Rios | 21/100 | ALTO |
+| Taqueria El Sol S.A. | 85/100 | BAJO |
+| Ferreteria Ramirez e Hijos | 62/100 | MEDIO |
+| Startup XYZ Innovations | 30/100 | ALTO |
 
 ## Modelo de Negocio
 - B2B SaaS: licencia mensual a bancos
